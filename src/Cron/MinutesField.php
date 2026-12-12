@@ -49,11 +49,17 @@ class MinutesField extends AbstractField
         $current_minute = (int) $date->format('i');
 
         $parts = false !== strpos($parts, ',') ? explode(',', $parts) : [$parts];
-        sort($parts);
         $minutes = [];
         foreach ($parts as $part) {
             $minutes = array_merge($minutes, $this->getRangeForExpression($part, 59));
         }
+
+        // The values are a set, so their order in the expression is irrelevant.
+        // The loop below relies on them being in ascending order to find the
+        // next/previous matching minute. Sorting the raw parts is not enough:
+        // a range such as "30-50" sorts before a later single value like "6".
+        $minutes = array_unique(array_map('intval', $minutes));
+        sort($minutes);
 
         $position = $invert ? \count($minutes) - 1 : 0;
         if (\count($minutes) > 1) {
