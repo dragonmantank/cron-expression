@@ -459,6 +459,48 @@ class CronExpressionTest extends TestCase
     }
 
     /**
+     * The values of a comma-separated list are a set: their order in the
+     * expression must not change the computed run dates. The minutes and hours
+     * fields used to depend on the list being written in ascending order
+     * (hours never sorted at all, minutes only sorted the raw parts, which
+     * fails when a range precedes a smaller single value).
+     */
+    public function testUnorderedListsInHoursAndMinutes(): void
+    {
+        // Hours: 6 must be reached before 16 regardless of how the list is written.
+        $this->assertSame(
+            '2024-06-21 06:00:00',
+            (new CronExpression('0 6,16 * * *'))->getNextRunDate('2024-06-20 23:22:00')->format('Y-m-d H:i:s')
+        );
+        $this->assertSame(
+            '2024-06-21 06:00:00',
+            (new CronExpression('0 16,6 * * *'))->getNextRunDate('2024-06-20 23:22:00')->format('Y-m-d H:i:s')
+        );
+
+        // Hours: a range followed by a smaller single value.
+        $this->assertSame(
+            '2024-06-21 06:00:00',
+            (new CronExpression('0 16-22,6 * * *'))->getNextRunDate('2024-06-20 23:22:00')->format('Y-m-d H:i:s')
+        );
+
+        // Minutes: a range followed by a smaller single value.
+        $this->assertSame(
+            '2024-06-20 00:06:00',
+            (new CronExpression('30-50,6 0 * * *'))->getNextRunDate('2024-06-20 00:00:00')->format('Y-m-d H:i:s')
+        );
+
+        // Previous run date must be consistent too (invert direction).
+        $this->assertSame(
+            '2024-06-21 16:00:00',
+            (new CronExpression('0 16,6 * * *'))->getPreviousRunDate('2024-06-21 17:00:00')->format('Y-m-d H:i:s')
+        );
+        $this->assertSame(
+            '2024-06-20 16:00:00',
+            (new CronExpression('0 16,6 * * *'))->getPreviousRunDate('2024-06-21 05:00:00')->format('Y-m-d H:i:s')
+        );
+    }
+
+    /**
      * @see https://github.com/mtdowling/cron-expression/issues/20
      */
     public function testIssue20(): void

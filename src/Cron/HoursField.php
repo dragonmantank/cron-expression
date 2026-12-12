@@ -147,6 +147,12 @@ class HoursField extends AbstractField
             $hours = array_merge($hours, $this->getRangeForExpression($part, 23));
         }
 
+        // The values are a set, so their order in the expression is irrelevant.
+        // The loop below relies on them being in ascending order to find the
+        // next/previous matching hour, so normalise the list here.
+        $hours = array_unique(array_map('intval', $hours));
+        sort($hours);
+
         $current_hour = (int) $date->format('H');
         $position = $invert ? \count($hours) - 1 : 0;
         $countHours = \count($hours);
