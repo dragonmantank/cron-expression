@@ -107,4 +107,24 @@ class DayOfMonthFieldTest extends TestCase
         $f = new DayOfMonthField();
         $this->assertTrue($f->validate('LW'));
     }
+
+    public function testWeekdayTargetThatDoesNotExistInMonthIsNotSatisfied(): void
+    {
+        $f = new DayOfMonthField();
+
+        // April has no 31st: 31W must not match April 1 (a Saturday).
+        $this->assertFalse($f->isSatisfiedBy(new DateTime('2023-04-01'), '31W', false));
+        $this->assertFalse($f->isSatisfiedBy(new DateTime('2023-04-28'), '31W', false));
+
+        // February 2023 has no 29th or 31st.
+        $this->assertFalse($f->isSatisfiedBy(new DateTime('2023-02-01'), '29W', false));
+        $this->assertFalse($f->isSatisfiedBy(new DateTime('2023-02-03'), '31W', false));
+
+        // Months that do have the target day still match its nearest weekday.
+        $this->assertTrue($f->isSatisfiedBy(new DateTime('2023-05-31'), '31W', false));
+        // 2023-07-31 is a Monday; 2023-12-31 is a Sunday, so 29W/31W
+        // nearest weekday is Friday 2023-12-29.
+        $this->assertTrue($f->isSatisfiedBy(new DateTime('2023-12-29'), '31W', false));
+        $this->assertFalse($f->isSatisfiedBy(new DateTime('2023-12-31'), '31W', false));
+    }
 }

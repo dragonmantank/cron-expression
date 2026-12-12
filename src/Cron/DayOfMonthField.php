@@ -48,6 +48,18 @@ class DayOfMonthField extends AbstractField
      */
     private static function getNearestWeekday(int $currentYear, int $currentMonth, int $targetDay): ?DateTime
     {
+        // A target day that does not exist in this month (e.g. 31W in
+        // April, 29W in a non-leap February) has no nearest weekday in
+        // the month. Without this check, createFromFormat() normalizes
+        // the nonexistent date into the following month (April 31
+        // becomes May 1) and the schedule can fire at the start of the
+        // short month instead of being skipped like a plain "31".
+        $daysInMonth = (int) (new DateTime())->setDate($currentYear, $currentMonth, 1)->format('t');
+
+        if ($targetDay < 1 || $targetDay > $daysInMonth) {
+            return null;
+        }
+
         $tday = str_pad((string) $targetDay, 2, '0', STR_PAD_LEFT);
         $target = DateTime::createFromFormat('Y-m-d', "{$currentYear}-{$currentMonth}-{$tday}");
 
@@ -104,10 +116,12 @@ class DayOfMonthField extends AbstractField
                 $targetDay
             );
             if ($nearest) {
-                return $date->format('j') === $nearest->format('j');
+                return $date->format('Y-m-d') === $nearest->format('Y-m-d');
             }
 
-            throw new \RuntimeException('Unable to return nearest weekday');
+            // No nearest weekday exists in this month (the target day
+            // does not exist in it), so the field is not satisfied.
+            return false;
         }
 
         return $this->isSatisfied((int) $date->format('d'), $value);
