@@ -426,6 +426,25 @@ class CronExpressionTest extends TestCase
         $this->assertEquals(new DateTime("2021-07-14 00:00:00"), $cron->getPreviousRunDate($date));
     }
 
+    /**
+     * A date that matches both the day of month and the day of week is a single run, so it must not be counted twice
+     * when skipping matches. 2024-04-01 is a Monday.
+     */
+    public function testNthRunDateCountsADateMatchingDayOfMonthAndDayOfWeekOnce(): void
+    {
+        $cron = new CronExpression('0 0 1 * 1');
+
+        $date = new DateTime('2024-03-31 00:00:00');
+        $this->assertEquals(new DateTime('2024-04-01 00:00:00'), $cron->getNextRunDate($date, 0));
+        $this->assertEquals(new DateTime('2024-04-08 00:00:00'), $cron->getNextRunDate($date, 1));
+        $this->assertEquals(new DateTime('2024-04-15 00:00:00'), $cron->getNextRunDate($date, 2));
+
+        $date = new DateTime('2024-04-09 00:00:00');
+        $this->assertEquals(new DateTime('2024-04-08 00:00:00'), $cron->getPreviousRunDate($date, 0));
+        $this->assertEquals(new DateTime('2024-04-01 00:00:00'), $cron->getPreviousRunDate($date, 1));
+        $this->assertEquals(new DateTime('2024-03-25 00:00:00'), $cron->getPreviousRunDate($date, 2));
+    }
+
     public function testSkipsCurrentDateByDefault(): void
     {
         $cron = new CronExpression('* * * * *');

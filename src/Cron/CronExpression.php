@@ -516,7 +516,11 @@ class CronExpression
                 $dowRunDates = [];
             }
 
-            $combined = array_merge($domRunDates, $dowRunDates);
+            // A date that matches both the day of month and the day of week is in both lists, but is only one run
+            $combined = [];
+            foreach (array_merge($domRunDates, $dowRunDates) as $runDate) {
+                $combined[$runDate->getTimestamp()] = $runDate;
+            }
             usort($combined, function ($a, $b) {
                 return $a->format('Y-m-d H:i:s') <=> $b->format('Y-m-d H:i:s');
             });
