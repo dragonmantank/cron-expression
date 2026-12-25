@@ -217,7 +217,7 @@ abstract class AbstractField implements FieldInterface
                 $to = $range[1] ?? $max;
             }
             $offset = '*' === $offset ? $this->rangeStart : $offset;
-            if ($stepSize >= $this->rangeEnd) {
+            if ($stepSize > $this->rangeEnd) {
                 $values = [$this->fullRange[(int) $stepSize % \count($this->fullRange)]];
             } else {
                 for ($i = $offset; $i <= $to; $i += $stepSize) {

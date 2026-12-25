@@ -566,6 +566,27 @@ class CronExpressionTest extends TestCase
     }
 
     /**
+     * A step equal to the highest value of the field (59 for minutes, 23 for hours) matches the lowest and the
+     * highest value. Searching for the next or previous run date must not skip the lowest one.
+     *
+     * @see https://github.com/dragonmantank/cron-expression/issues/89
+     */
+    public function testStepEqualToTheHighestValueOfTheField(): void
+    {
+        $e = new CronExpression('*/59 * * * *');
+        $this->assertTrue($e->isDue(new DateTime('2021-08-25 10:00:00')));
+        $this->assertSame('2021-08-25 10:00:00', $e->getNextRunDate(new DateTime('2021-08-25 09:59:00'))->format('Y-m-d H:i:s'));
+        $this->assertSame('2021-08-25 10:59:00', $e->getNextRunDate(new DateTime('2021-08-25 10:00:00'))->format('Y-m-d H:i:s'));
+        $this->assertSame('2021-08-25 10:00:00', $e->getPreviousRunDate(new DateTime('2021-08-25 10:59:00'))->format('Y-m-d H:i:s'));
+
+        $e = new CronExpression('0 */23 * * *');
+        $this->assertTrue($e->isDue(new DateTime('2021-08-25 00:00:00')));
+        $this->assertSame('2021-08-25 00:00:00', $e->getPreviousRunDate(new DateTime('2021-08-25 01:00:00'))->format('Y-m-d H:i:s'));
+        $this->assertSame('2021-08-25 23:00:00', $e->getNextRunDate(new DateTime('2021-08-25 00:00:00'))->format('Y-m-d H:i:s'));
+        $this->assertSame('2021-08-26 00:00:00', $e->getNextRunDate(new DateTime('2021-08-25 23:00:00'))->format('Y-m-d H:i:s'));
+    }
+
+    /**
      * When there is an issue with a field, we should report the human readable position.
      *
      * @see https://github.com/dragonmantank/cron-expression/issues/29
