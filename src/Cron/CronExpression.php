@@ -269,7 +269,7 @@ class CronExpression
     /**
      * Get a next run date relative to the current date or a specific date
      *
-     * @param string|\DateTimeInterface $currentTime      Relative calculation date
+     * @param string|\DateTimeInterface|null $currentTime Relative calculation date
      * @param int                       $nth              Number of matches to skip before returning a
      *                                                    matching next run date.  0, the default, will return the
      *                                                    current date and time if the next run date falls on the
@@ -294,7 +294,7 @@ class CronExpression
     /**
      * Get a previous run date relative to the current date or a specific date.
      *
-     * @param string|\DateTimeInterface $currentTime      Relative calculation date
+     * @param string|\DateTimeInterface|null $currentTime Relative calculation date
      * @param int                       $nth              Number of matches to skip before returning
      * @param bool                      $allowCurrentDate Set to TRUE to return the
      *                                                    current date if it matches the cron expression
@@ -328,7 +328,7 @@ class CronExpression
     {
         $timeZone = $this->determineTimeZone($currentTime, $timeZone);
 
-        if ('now' === $currentTime) {
+        if ('now' === $currentTime || null === $currentTime) {
             $currentTime = new DateTime();
         } elseif ($currentTime instanceof DateTime) {
             $currentTime = clone $currentTime;
@@ -408,8 +408,8 @@ class CronExpression
      * specific date.  This method assumes that the current number of
      * seconds are irrelevant, and should be called once per minute.
      *
-     * @param string|\DateTimeInterface $currentTime Relative calculation date
-     * @param null|string               $timeZone    TimeZone to use instead of the system default
+     * @param string|\DateTimeInterface|null $currentTime Relative calculation date
+     * @param null|string                    $timeZone    TimeZone to use instead of the system default
      *
      * @return bool Returns TRUE if the cron is due to run or FALSE if not
      */
@@ -417,7 +417,7 @@ class CronExpression
     {
         $timeZone = $this->determineTimeZone($currentTime, $timeZone);
 
-        if ('now' === $currentTime) {
+        if ('now' === $currentTime || null === $currentTime) {
             $currentTime = new DateTime();
         } elseif ($currentTime instanceof DateTime) {
             $currentTime = clone $currentTime;
@@ -505,8 +505,8 @@ class CronExpression
             $domExpression = new self($domExpression);
             $dowExpression = new self($dowExpression);
 
-            $domRunDates = $domExpression->getMultipleRunDates($nth + 1, $currentTime, $invert, $allowCurrentDate, $timeZone);
-            $dowRunDates = $dowExpression->getMultipleRunDates($nth + 1, $currentTime, $invert, $allowCurrentDate, $timeZone);
+            $domRunDates = $domExpression->getMultipleRunDates($nth + 1, $currentDate, $invert, $allowCurrentDate, $timeZone);
+            $dowRunDates = $dowExpression->getMultipleRunDates($nth + 1, $currentDate, $invert, $allowCurrentDate, $timeZone);
 
             if ($parts[self::DAY] === '?' || $parts[self::DAY] === '*') {
                 $domRunDates = [];
