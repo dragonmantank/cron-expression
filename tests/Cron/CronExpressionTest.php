@@ -771,4 +771,33 @@ class CronExpressionTest extends TestCase
         $this->assertTrue($cron->isDue(new \DateTimeImmutable('2023-08-31 10:00:00')));
         $this->assertFalse($cron->isDue(new \DateTimeImmutable('2023-08-30 10:00:00')));
     }
+
+    /**
+     * @see https://github.com/dragonmantank/cron-expression/issues/188
+     */
+    public function testIssue188NullCurrentTimeWithDayOfMonthAndDayOfWeek(): void
+    {
+        $cron = new CronExpression('0 8 1-7 * 2');
+
+        $next = $cron->getNextRunDate(null, 2);
+        $this->assertInstanceOf(DateTime::class, $next);
+        $this->assertGreaterThan(new DateTime('now'), $next);
+        $this->assertSame('08:00:00', $next->format('H:i:s'));
+        $this->assertTrue(((int) $next->format('j') <= 7) || ('2' === $next->format('N')));
+
+        $prev = $cron->getPreviousRunDate(null, 2);
+        $this->assertInstanceOf(DateTime::class, $prev);
+        $this->assertLessThan(new DateTime('now'), $prev);
+        $this->assertSame('08:00:00', $prev->format('H:i:s'));
+        $this->assertTrue(((int) $prev->format('j') <= 7) || ('2' === $prev->format('N')));
+
+        $multiple = $cron->getMultipleRunDates(3, null);
+        $this->assertCount(3, $multiple);
+        $this->assertLessThan($multiple[1], $multiple[0]);
+        $this->assertLessThan($multiple[2], $multiple[1]);
+        foreach ($multiple as $runDate) {
+            $this->assertSame('08:00:00', $runDate->format('H:i:s'));
+            $this->assertTrue(((int) $runDate->format('j') <= 7) || ('2' === $runDate->format('N')));
+        }
+    }
 }
